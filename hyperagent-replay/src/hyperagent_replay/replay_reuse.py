@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -105,13 +106,26 @@ def compute_turn_binding_and_rg(
         has_action=action is not None,
     )
     workload = binding.workload_type(turn.get("agent"), tool)
-    rg_key = "|".join([
-        workload,
-        binding_type,
-        binding.dag_layer(turn.get("agent")),
-        binding.subgoal_prefix(subgoal),
-        slo_class,
-    ])
+    # RG_KEY_RECIPE selects what rg_key encodes (the group the "rgkey" scheduler
+    # mode coalesces on). "subagent" = sub_agent only (coarse); "subagent_tool"
+    # = (sub_agent, tool_signature); default "v2" keeps the original key.
+    recipe = os.environ.get("RG_KEY_RECIPE", "v2").lower()
+    if recipe == "subagent":
+        rg_key = (turn.get("agent") or "UNKNOWN")
+    elif recipe == "subagent_tool":
+        from hyperagent_replay.replay import continuum_tool_signature
+        rg_key = "|".join([
+            (turn.get("agent") or "UNKNOWN"),
+            continuum_tool_signature(turn),
+        ])
+    else:
+        rg_key = "|".join([
+            workload,
+            binding_type,
+            binding.dag_layer(turn.get("agent")),
+            binding.subgoal_prefix(subgoal),
+            slo_class,
+        ])
     return binding_type, rg_key
 
 

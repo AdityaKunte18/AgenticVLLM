@@ -45,11 +45,12 @@ wait_ready() {
   echo "ERROR: server did not become ready" >&2; return 1
 }
 
-run_mode() {  # $1 = job|binding
+run_mode() {  # $1 = server CONTINUUM_RG_MODE (job|binding|rgkey) ; $2 = client RG_KEY_RECIPE (optional)
   local mode="$1"
+  local recipe="${2:-v2}"
   echo ""
   echo "############################################################"
-  echo "### CONTINUUM_RG_MODE=$mode"
+  echo "### CONTINUUM_RG_MODE=$mode  RG_KEY_RECIPE=$recipe"
   echo "############################################################"
   CONTINUUM_RG_MODE="$mode" vllm serve "$MODEL" \
     --scheduling-policy continuum \
@@ -65,7 +66,7 @@ run_mode() {  # $1 = job|binding
   for rate in $ARRIVAL_RATES; do
     local out="$OUTDIR/${mode}_rate${rate}.json"
     echo "--- driver: mode=$mode arrival_rate=$rate -> $out ---"
-    python hyperagent-replay/tools/concurrent_replay.py "$TRACES" \
+    RG_KEY_RECIPE="$recipe" python hyperagent-replay/tools/concurrent_replay.py "$TRACES" \
       --model "$MODEL" \
       --base-url "$BASE_URL" \
       --arrival-rate "$rate" \
@@ -81,30 +82,33 @@ run_mode() {  # $1 = job|binding
 
 run_mode job
 run_mode binding
+run_mode rgkey subagent_tool   # server groups on rg_key; client sets rg_key=(sub_agent,tool_signature)
 
 echo ""
-echo "=== COMPARISON (system E2E latency / JCT / GPU util) ==="
+echo "=== COMPARISON (latency / JCT / GPU util) ==="
+echo "NOTE: for prefix-cache reuse read the server /metrics counters per mode"
+echo "      (vllm:prefix_cache_hits_total / queries_total); see run_rgkey_experiment.sh."
 python - "$OUTDIR" "$ARRIVAL_RATES" <<'PY'
-import glob, json, os, sys
+import json, os, sys
 outdir, rates = sys.argv[1], sys.argv[2].split()
+modes = ("job", "binding", "rgkey")
 keys = ["system_e2e_latency_s", "throughput_jobs_per_s",
         "jct_mean_s", "jct_p95_s", "jct_p99_s",
         "request_latency_p95_s", "gpu_util_mean_pct", "gpu_util_max_pct"]
 for rate in rates:
     print(f"\n# arrival_rate = {rate}")
-    print(f"{'metric':<32}{'job':>14}{'binding':>14}{'delta%':>10}")
+    hdr = f"{'metric':<30}" + "".join(f"{m:>14}" for m in modes) + f"{'rgkey vs job':>14}"
+    print(hdr)
     data = {}
-    for mode in ("job", "binding"):
+    for mode in modes:
         fp = os.path.join(outdir, f"{mode}_rate{rate}.json")
         data[mode] = json.load(open(fp))["summary"] if os.path.exists(fp) else {}
     for k in keys:
-        a = data["job"].get(k); b = data["binding"].get(k)
-        if isinstance(a, (int, float)) and isinstance(b, (int, float)) and a:
-            d = 100.0 * (b - a) / a
-            print(f"{k:<32}{a:>14.2f}{b:>14.2f}{d:>9.1f}%")
-        else:
-            print(f"{k:<32}{str(a):>14}{str(b):>14}{'':>10}")
+        vals = [data[m].get(k) for m in modes]
+        cells = "".join(f"{v:>14.2f}" if isinstance(v, (int, float)) else f"{str(v):>14}" for v in vals)
+        base, rg = data["job"].get(k), data["rgkey"].get(k)
+        delta = f"{100.0*(rg-base)/base:>13.1f}%" if isinstance(base, (int, float)) and isinstance(rg, (int, float)) and base else f"{'':>14}"
+        print(f"{k:<30}{cells}{delta}")
 PY
 echo ""
-echo "Raw per-run JSON in $OUTDIR/. For 'binding', PREFILL_BOUND vs DECODE_BOUND"
-echo "is logged per request; lower JCT/E2E + higher GPU util vs 'job' = RG helped."
+echo "Raw per-run JSON in $OUTDIR/."

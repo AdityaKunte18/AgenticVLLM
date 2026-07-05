@@ -175,10 +175,16 @@ def run_one_job(
         return
 
     timing = replay["timing"]
-    per_turn_latencies = [
-        t["request_latency_s"] for t in replay["turn_metrics"]
-        if t.get("executed_on_vllm")
+    executed_turns = [
+        t for t in replay["turn_metrics"] if t.get("executed_on_vllm")
     ]
+    per_turn_latencies = [t["request_latency_s"] for t in executed_turns]
+    # Prefix-cache reuse from vLLM usage.prompt_tokens_details.cached_tokens.
+    # NOTE: some forks return prompt_tokens_details=null, leaving this at 0 --
+    # in that case read hits from the server /metrics counters instead
+    # (vllm:prefix_cache_hits_total / vllm:prefix_cache_queries_total).
+    job_cached = sum((t.get("cached_prompt_tokens") or 0) for t in executed_turns)
+    job_prompt = sum((t.get("prompt_tokens") or 0) for t in executed_turns)
     with lock:
         results[input_path.name] = {
             "instance_id": replay["instance_id"],
@@ -188,6 +194,8 @@ def run_one_job(
             "num_vllm_requests_executed": timing["num_vllm_requests_executed"],
             "total_prompt_tokens": timing.get("total_prompt_tokens", 0),
             "total_completion_tokens": timing.get("total_completion_tokens", 0),
+            "cached_prompt_tokens_executed": job_cached,
+            "prompt_tokens_executed": job_prompt,
             "request_latencies_s": per_turn_latencies,
             "job_started_wall": t0,
             "job_finished_wall": time.time(),
@@ -203,6 +211,8 @@ def aggregate(results: dict, experiment_t0: float, experiment_t1: float) -> dict
     makespan = experiment_t1 - experiment_t0
     total_completion = sum(r.get("total_completion_tokens", 0) for r in ok)
     total_prompt = sum(r.get("total_prompt_tokens", 0) for r in ok)
+    total_cached_exec = sum(r.get("cached_prompt_tokens_executed", 0) for r in ok)
+    total_prompt_exec = sum(r.get("prompt_tokens_executed", 0) for r in ok)
     return {
         "num_jobs_ok": len(ok),
         "num_jobs_failed": len(results) - len(ok),
@@ -223,6 +233,13 @@ def aggregate(results: dict, experiment_t0: float, experiment_t1: float) -> dict
         "num_requests": len(all_lat),
         "total_prompt_tokens": total_prompt,
         "total_completion_tokens": total_completion,
+        # Prefix-cache hit rate over requests executed on vLLM (0 if the fork
+        # doesn't populate prompt_tokens_details; use /metrics in that case).
+        "prefix_cache_hit_pct":
+            (100.0 * total_cached_exec / total_prompt_exec)
+            if total_prompt_exec else 0.0,
+        "cached_prompt_tokens_executed": total_cached_exec,
+        "prompt_tokens_executed": total_prompt_exec,
     }
 
 

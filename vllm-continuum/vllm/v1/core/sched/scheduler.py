@@ -132,6 +132,11 @@ class Scheduler(SchedulerInterface):
         #   "job"     -> original job-level FCFS + pinning (default, unchanged)
         #   "binding" -> additionally coalesce same-binding_type requests so
         #                prefill-bound and decode-bound work batch separately.
+        #   "rgkey"   -> coalesce same-rg_key requests. With the
+        #                RG_KEY_RECIPE=subagent(_tool) client recipe, rg_key
+        #                encodes the sub_agent (and tool signature); admitting
+        #                same-group work back-to-back aims to keep that group's
+        #                shared prompt prefix resident across jobs.
         self.continuum_rg_mode = os.environ.get("CONTINUUM_RG_MODE", "job").lower()
 
         # Initialize ToolCallEstimator with tokenizer config
@@ -268,22 +273,27 @@ class Scheduler(SchedulerInterface):
                 return True
         return False
 
-    def _preferred_binding(self) -> Optional[str]:
-        """Binding_type that should be preferred for the next admission.
+    def _preferred_group(self) -> Optional[Tuple[str, str]]:
+        """(attr_name, value) the next admission should prefer, or None.
 
-        Returns the binding_type dominating the current running batch so that
-        same-binding work coalesces. Returns None (no preference) when RG mode
-        is not "binding" or no running request carries a binding_type, which
-        makes the continuum queue behave exactly as the job-only baseline.
+        Generalizes binding-grouped admission to any per-request resource-group
+        attribute, chosen by CONTINUUM_RG_MODE:
+          "binding" -> ("binding_type", binding dominating the running batch)
+          "rgkey"   -> ("rg_key",       rg_key dominating the running batch)
+        Returns the value dominating the current running batch so same-group
+        work coalesces. Returns None (no preference -> pure job-FCFS baseline)
+        for mode "job", or when no running request carries the attribute.
         """
-        if self.continuum_rg_mode != "binding":
+        attr = {"binding": "binding_type", "rgkey": "rg_key"}.get(
+            self.continuum_rg_mode)
+        if attr is None:
             return None
         counts = Counter(
-            r.binding_type for r in self.running
-            if getattr(r, "binding_type", None))
+            getattr(r, attr) for r in self.running
+            if getattr(r, attr, None))
         if not counts:
             return None
-        return counts.most_common(1)[0][0]
+        return (attr, counts.most_common(1)[0][0])
 
 
     def schedule(self) -> SchedulerOutput:
@@ -492,7 +502,7 @@ class Scheduler(SchedulerInterface):
                     request = self.waiting.peek_request()
                 elif self.policy == SchedulingPolicy.CONTINUUM:
                     #The current implementation is basically giving priority to jobs with less prefill tokens.
-                    request = self.waiting.peek_request(self.pinned_requests, self.kv_cache_manager, self.connector, self._preferred_binding())
+                    request = self.waiting.peek_request(self.pinned_requests, self.kv_cache_manager, self.connector, self._preferred_group())
                 else:
                     raise ValueError(f"Invalid policy: {self.policy}")
 
@@ -506,7 +516,7 @@ class Scheduler(SchedulerInterface):
                             "%s is still in WAITING_FOR_REMOTE_KVS state.",
                             request.request_id)
                         if self.policy == SchedulingPolicy.CONTINUUM:
-                            self.waiting.pop_request(self.pinned_requests, self.kv_cache_manager, self.connector, self._preferred_binding())
+                            self.waiting.pop_request(self.pinned_requests, self.kv_cache_manager, self.connector, self._preferred_group())
                         else:
                             self.waiting.pop_request()
                         skipped_waiting_requests.prepend_request(request)
@@ -520,7 +530,7 @@ class Scheduler(SchedulerInterface):
                         request.status = RequestStatus.WAITING
                     else:
                         if self.policy == SchedulingPolicy.CONTINUUM:
-                            self.waiting.pop_request(self.pinned_requests, self.kv_cache_manager, self.connector, self._preferred_binding())
+                            self.waiting.pop_request(self.pinned_requests, self.kv_cache_manager, self.connector, self._preferred_group())
                         else:
                             self.waiting.pop_request()
                         skipped_waiting_requests.prepend_request(request)

@@ -231,20 +231,20 @@ class ContinuumRequestQueue(deque[Request], RequestQueue):
             self.job_id_first_entry_time[request.job_id] = request.arrival_time
         self.append(request)
 
-    def pop_request(self, pinned_requests: list[Tuple[Request, float]], kv_cache_manager: KVCacheManager, connector: KVConnectorBase_V1, preferred_binding: Optional[str] = None) -> Request:
+    def pop_request(self, pinned_requests: list[Tuple[Request, float]], kv_cache_manager: KVCacheManager, connector: KVConnectorBase_V1, preferred_group: Optional[Tuple[str, str]] = None) -> Request:
         """Pop a request from the queue according to continuum policy."""
-        request = self.peek_request(pinned_requests, kv_cache_manager, connector, preferred_binding)
+        request = self.peek_request(pinned_requests, kv_cache_manager, connector, preferred_group)
         self.remove_request(request)
         return request
 
     # NOTE (Hanchen): priority is pinned request -> job_id level FCFS
-    # When preferred_binding is set (CONTINUUM_RG_MODE=binding), the job-FCFS
-    # fallback is restricted to requests whose binding_type matches the binding
-    # currently dominating the running batch, so prefill-bound and decode-bound
-    # work coalesces into separate batches instead of interleaving. Pinning
-    # (KV reuse) is unchanged and always wins. preferred_binding=None reproduces
-    # the original job-only behavior exactly.
-    def peek_request(self, pinned_requests: list[Tuple[Request, float]], kv_cache_manager: KVCacheManager, connector: KVConnectorBase_V1, preferred_binding: Optional[str] = None) -> Request:
+    # When preferred_group=(attr, value) is set (CONTINUUM_RG_MODE=binding or
+    # rgkey), the job-FCFS fallback is restricted to requests whose `attr`
+    # (binding_type or rg_key) matches the value dominating the running batch,
+    # so same-group work coalesces into batches instead of interleaving.
+    # Pinning (KV reuse) is unchanged and always wins. preferred_group=None
+    # reproduces the original job-only behavior exactly.
+    def peek_request(self, pinned_requests: list[Tuple[Request, float]], kv_cache_manager: KVCacheManager, connector: KVConnectorBase_V1, preferred_group: Optional[Tuple[str, str]] = None) -> Request:
         if not self:
             raise IndexError("peek from an empty queue")
         # Extract just the requests from pinned_requests tuples
@@ -263,9 +263,10 @@ class ContinuumRequestQueue(deque[Request], RequestQueue):
         if earliest_request is not None:
             return earliest_request
 
-        # Binding-grouped admission: among waiting requests, prefer those whose
-        # binding_type matches the running batch's dominant binding. Falls back
-        # to all requests if none match (or if preferred_binding is None).
+        # RG-grouped admission: among waiting requests, prefer those whose
+        # group attribute (binding_type or rg_key) matches the running batch's
+        # dominant value. Falls back to all requests if none match (or if
+        # preferred_group is None).
         def earliest_by_job_fcfs(candidates) -> Optional[Request]:
             best = None
             best_entry_time = float('inf')
@@ -276,9 +277,10 @@ class ContinuumRequestQueue(deque[Request], RequestQueue):
                     best = request
             return best
 
-        if preferred_binding is not None:
-            same_binding = [r for r in self if r.binding_type == preferred_binding]
-            chosen = earliest_by_job_fcfs(same_binding)
+        if preferred_group is not None:
+            attr, value = preferred_group
+            same_group = [r for r in self if getattr(r, attr, None) == value]
+            chosen = earliest_by_job_fcfs(same_group)
             if chosen is not None:
                 return chosen
 
