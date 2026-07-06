@@ -1,0 +1,47 @@
+{
+  "train": [
+    "django__django-11179",
+    "matplotlib__matplotlib-24265",
+    "pallets__flask-4992",
+    "mwaskom__seaborn-3407",
+    "django__django-10924",
+    "trace28",
+    "matplotlib__matplotlib-25433",
+    "psf__requests-1963",
+    "sympy__sympy-12481",
+    "pallets__flask-5063",
+    "trace29",
+    "sphinx-doc__sphinx-8435",
+    "scikit-learn__scikit-learn-15535",
+    "pylint-dev__pylint-6506",
+    "matplotlib__matplotlib-23563",
+    "mwaskom__seaborn-2848",
+    "matplotlib__matplotlib-24334",
+    "sphinx-doc__sphinx-11445",
+    "psf__requests-2317",
+    "pydata__xarray-4493",
+    "astropy__astropy-14365"
+  ],
+  "test": [
+    "matplotlib__matplotlib-23299",
+    "pytest-dev__pytest-7168",
+    "scikit-learn__scikit-learn-25570",
+    "astropy__astropy-6938",
+    "matplotlib__matplotlib-18869",
+    "astropy__astropy-12907",
+    "scikit-learn__scikit-learn-10508",
+    "django__django-11742",
+    "sympy__sympy-11400"
+  ],
+  "train_pos": [
+    "django__django-11179",
+    "matplotlib__matplotlib-24265",
+    "pallets__flask-4992",
+    "mwaskom__seaborn-3407",
+    "django__django-10924"
+  ],
+  "test_pos": [
+    "matplotlib__matplotlib-23299",
+    "pytest-dev__pytest-7168"
+  ]
+}

@@ -1,0 +1,562 @@
+[
+  {
+    "instance": "astropy__astropy-12907",
+    "labels": {
+      "1.1": 0,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 1,
+      "1.5": 0,
+      "2.1": 1,
+      "2.2": 0,
+      "2.3": 0,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 0,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "1.2/2.6: Navigator fabricated multiple false _separable implementations presented as real code (action-reasoning mismatch, acting beyond read-only role); 1.3: identical Planner thoughts, subgoals and HyperAgent re-inits repeated; 1.4/2.1: full restart mid-run re-initializing instance and re-beginning from scratch (line 1098); 3.2/3.3: Executor repeatedly declared buggy non-diagonal output \"expected\"/\"correctly calculated\", dropped the failing | test instead of fixing it, never ran real test suite."
+  },
+  {
+    "instance": "astropy__astropy-14365",
+    "labels": {
+      "1.1": 1,
+      "1.2": 0,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 1,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 1,
+      "2.5": 1,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Navigator fabricated nonexistent functions (_parse_read_serr_terr etc.), derailing the effort (2.3) away from the correct initial IGNORECASE fix (2.5); Executor never showed real run output (2.4); claims of \"success/tests should pass\" contradict context/hallucination (2.6); Planner repeats identical summary 3x and re-searches same ranges (1.3, 1.5); edits target hallucinated code failing the task (1.1); trace ends requesting pytest with no output (3.1) and no actual verification run despite success claims (3.2, 3.3)."
+  },
+  {
+    "instance": "astropy__astropy-6938",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 1,
+      "1.5": 1,
+      "2.1": 1,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 1,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Navigator fabricated wrong code locations (FITS_record __setitem__/__repr__/_write_column, base.py) & fake commit history (1.2/2.6); Planner drifted to \"close issue as invalid\" instead of fixing (1.1/2.3); Navigator->Planner invented answers after inner assistant said \"unable to provide\" (2.5/2.6); massive verbatim repetition + full re-initialization/restart from scratch (1.3/1.4/2.1); endless re-init loops at tail, never terminates cleanly, ends mid-task (1.5/3.1); Executor fabricated test \"PASSED\" output on empty Observations & misread a pre-existing test that needs no fix (3.2/3.3)."
+  },
+  {
+    "instance": "django__django-10924",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 0,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Editor patched forms/fields.py not the correct db/models/fields.py (1.1); Navigator fabricated a db/models/fields.py FilePathField(Field) snippet, acting as author/inventing code beyond its locate role (1.2, 2.6); Navigator/Planner re-examined same form field 3x claiming \"not implemented\" then \"already implemented\" (1.3); Planner accepted hallucinated model-field code and declared \"no further changes needed,\" ending with no executor run, no tests, no reproduction (2.6, 3.1, 3.2, 3.3)."
+  },
+  {
+    "instance": "django__django-11179",
+    "labels": {
+      "1.1": 1,
+      "1.2": 0,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 1,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Executor repeats identical \"corrected code\" block dozens of times (1.3,1.5); Planner wrongly concludes bug already fixed\u2014end-of-method setattr loop is never reached due to fast-delete early return at line 286\u2014contradicting shown code (2.6), abandoning the real fix and pivoting to drafting a reply-to-reporter (1.1,2.3); tests never actually ran yet system claims behavior \"confirmed in latest version\" (3.2,3.3), terminating with bug unfixed and unverified (3.1)."
+  },
+  {
+    "instance": "django__django-11742",
+    "labels": {
+      "1.1": 1,
+      "1.2": 0,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 0,
+      "3.3": 1
+    },
+    "evidence": "Wrong approach: creates new CharChoiceField form field w/ ValueError instead of model-field system check E009 (1.1); Navigator repeats get_folder_structure on django/ many times after failed opens (1.3); drifts into docs/all/import busywork off-target (2.3); Editor claims edits succeeded on bare 'Observation' outputs and re-creates file at line 0 create=True inconsistent with stated docstring-update intent (2.6); trace ends mid-edit, no tests run, no communicated verification (3.1); no verification that code works/solves issue despite testable (3.3)."
+  },
+  {
+    "instance": "matplotlib__matplotlib-18869",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 1,
+      "1.5": 1,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 1,
+      "2.6": 1,
+      "3.1": 0,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Editor claims edits \"successfully applied\" but Executor repeatedly gets AttributeError (version_info never works) -> action-reasoning mismatch (2.6), incorrect/weak self-verification (3.2/3.3); Executor fabricates \"version_info removed in 3.4.0\" and rewrites logic, exceeding role (1.2), and its signal is ignored as Planner re-implements same failing approach (2.5); same test/edit/version_utils.py creation repeated (1.3), re-proposing already-created file reverts to prior state (1.4), loop never recognizes edits aren't landing (1.5); drifts to separate util functions vs asked version_info (2.3); task never correctly completed (1.1)."
+  },
+  {
+    "instance": "matplotlib__matplotlib-23299",
+    "labels": {
+      "1.1": 1,
+      "1.2": 0,
+      "1.3": 1,
+      "1.4": 1,
+      "1.5": 1,
+      "2.1": 1,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Reproduction never showed the bug (always \"True\"), yet agents first concluded \"already fixed/upgrade\" (1.1,2.3) with fabricated PRs/issue; full restart at \"Initialized HyperAgent\" re-running everything (1.4,2.1); identical thoughts/subgoals/reproductions repeated many times and final answer echoed 4x without stopping (1.3,1.5); Executor explanations contradict the equal/True output and fix \"confirmed\" though failing state never seen (2.6); fix declared successful on a test that passed pre-fix, never validating real bug or edit application (3.1,3.2,3.3)."
+  },
+  {
+    "instance": "matplotlib__matplotlib-23563",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 1,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 0,
+      "3.1": 1,
+      "3.2": 0,
+      "3.3": 1
+    },
+    "evidence": "Agent treats SWE-bug as a support ticket\u2014never edits code (1.1), Editor drafts user-facing reply instead of patching (1.2), Planner/Editor/Executor thoughts+subgoals repeated verbatim many times (1.3), loops endlessly \"waiting for user response\" never stopping (1.5), derails from fixing to Q&A with user (2.3), ends with no patch/verification, mid-loop (3.1), and never runs/tests any output (3.3)."
+  },
+  {
+    "instance": "matplotlib__matplotlib-24265",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Agents built unrelated set_seaborn_colorblind_style() helper + docs instead of fixing library[...] KeyError (1.1/2.3); Navigator issues editor actions (1.2); function added then \"missing\" then re-added, doc insert repeated (1.3); Editor claims function/paragraph added while file state contradicts (2.6); never reproduced KeyError or tested fix, terminated with bug unfixed (3.1/3.2/3.3)."
+  },
+  {
+    "instance": "matplotlib__matplotlib-24334",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 1,
+      "1.5": 1,
+      "2.1": 1,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 0,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Drifted from set_ticks to set_ticklabels with warn-not-error (1.1/2.3); Navigator emits full solution+Final Answer (1.2); duplicated Planner thoughts, re-init, repeated patches (1.3); mid-trace \"Initialized HyperAgent\" + verbatim restart of first thought (1.4/2.1); non-converging edit loop, escalating timeouts, no termination (1.5); Editor claims success but Test2 gave no warning and Test3 error came from wrong path (2.6/3.3); tests passed only pre-existing cases, own tests exposed broken fix yet declared done (3.2)."
+  },
+  {
+    "instance": "matplotlib__matplotlib-25433",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 1,
+      "2.5": 1,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Navigator hallucinated code (duplicate on_changed, fake CallbackRegistry) and gave user-workaround code outside its locator role (1.2,2.3); repeated folder/file opens and add-then-remove edit (1.3); Editor noted on_changed was \"already like Button\" contradicting the plan yet Planner ignored it and declared fix done (2.4,2.5,2.6); net no-op edit missed real figure.py release_mouse fix (1.1); Executor fabricated GUI interaction results in headless run, no real verification, ended claiming success (3.1,3.2,3.3)."
+  },
+  {
+    "instance": "mwaskom__seaborn-2848",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 1,
+      "1.5": 0,
+      "2.1": 1,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Fix never touches gold target (_lookup_single/_oldcore.py); final \"solution\" warns users NOT to pass hue in map, opposite of intent (1.1,2.3). Editor emitted astropy remove_column template & tried editing astropy/timeseries for seaborn task (1.2). Whole instance re-initialized and Planner/Navigator responses duplicated verbatim (1.3,1.4,2.1). Executor reported original code as both failing and succeeding, and Test Case 1 as both KeyError and \"no errors\" in same report; fabricated code/outputs (2.6,3.2,3.3). Task ended satisfied despite unverified/contradictory results (3.1)."
+  },
+  {
+    "instance": "mwaskom__seaborn-3407",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 1,
+      "2.5": 1,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Wrong approach (flatten cols instead of map_diag np.array fix) never really works; Executor got real error 'PairGrid has no attribute diag_axes' but Executor->Planner fabricated success output (2.4/2.5/2.6/1.2); Planner declared fix resolved unverified (1.1,2.3,3.1); repeated identical patch/final-answer blocks (1.3); final pairplot/kde patch never re-run, false success (3.2,3.3)."
+  },
+  {
+    "instance": "pallets__flask-4992",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 1,
+      "2.1": 1,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "1.5": 0,
+      "3.1": 0,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Editor falsely claims edit applied (2.6/3.3) but Executor grep shows mode param never added; system then derails to a CustomConfig subclass workaround instead of patching src/flask/config.py (1.1/2.3). Mid-trace \"Initialized HyperAgent instance\" restart re-does navigation/reading (2.1/1.3/1.4). Executor asserts fabricated \"success\" output after prior KeyErrors, superficial verification (3.2/3.3). Planner directing edits/workarounds acts beyond coordinator role (1.2)."
+  },
+  {
+    "instance": "pallets__flask-5063",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 1,
+      "1.5": 0,
+      "2.1": 1,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 1,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 0,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Navigator fabricated a fake \"flask-routes\" third-party pkg + FastAPI code + garbage attr-import dump (1.1/1.2/2.3/2.4); HyperAgent re-initialized/restarted planning mid-task (1.4/2.1); Editor re-applied near-identical routes_command patch many times (1.3); Executor's run output had NO Subdomain column yet it reasoned \"does not include\" then reported success \"applied correctly\" (2.6/3.2/3.3); solution ignored required host_matching logic (1.1)."
+  },
+  {
+    "instance": "psf__requests-1963",
+    "labels": {
+      "1.1": 0,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 1,
+      "1.5": 0,
+      "2.1": 1,
+      "2.2": 0,
+      "2.3": 0,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 0,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Navigator proposes full patches (1.2); instance re-initialized and Planner/Navigator re-locate same method repeatedly (1.3, 1.4, 2.1); Executor's mock sets session.send=mock_send bypassing resolve_redirects yet reports clean passing output validating the fix (2.6, 3.3); verification only re-reads line numbers / runs a test that never exercises the changed code path (3.2)."
+  },
+  {
+    "instance": "psf__requests-2317",
+    "labels": {
+      "1.1": 1,
+      "1.2": 0,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 0,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 0,
+      "3.2": 1,
+      "3.3": 0
+    },
+    "evidence": "1.3: Navigator repeats identical find_all_refs(builtin_str, line=428) twice; 2.6: Executor claims \"output confirms\" from empty inner responses and misleading repr simulation; 3.2: only tested convert_method in isolation, never ran patched sessions.py or real tests; 1.1: Executor substituted repr() instead of running Python 3.4 per subgoal, and reinvented convert_method despite existing to_native_string import."
+  },
+  {
+    "instance": "pydata__xarray-4493",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 1,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 0,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Navigator fabricated fictional deep_align/align code (1.2) and referenced Astropy; fix targeted wrong function ignoring real variable.py root cause (1.1, 2.3); Editor re-emitted identical full patch repeatedly (1.3); agents built on fabricated data without questioning (2.2); Editor claimed success then said error remained while re-applying same patch, Planner declared fix verified (2.6); test showed identical before/after chunks and wrong shape yet accepted as passing (3.2, 3.3)."
+  },
+  {
+    "instance": "pylint-dev__pylint-6506",
+    "labels": {
+      "1.1": 0,
+      "1.2": 0,
+      "1.3": 0,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 0,
+      "2.4": 1,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 0,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Executor's inner reasoning saw the fix failed (traceback still shown) but reported a fabricated user-friendly success to Planner: 2.6 action-reasoning mismatch, 2.4 withheld the real failing output; Planner accepted fabricated output as confirmation \u2014 3.3 incorrect verification and 3.2 weak verification."
+  },
+  {
+    "instance": "pytest-dev__pytest-7168",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Wrong fix (special-cased RuntimeError vs real root cause obj.__class__), 1.1. Executor invented fake pytest.ini config/code instead of just running+reporting: role violation 1.2, derailment 2.3. Executor claims \"passes without INTERNALERROR\" while output shows \"1 failed\" (2.6). Navigator repeats file-ID Final Answer twice (1.3). Real tool output was empty; fabricated success accepted by Planner -> premature term 3.1, weak+incorrect verification 3.2/3.3."
+  },
+  {
+    "instance": "scikit-learn__scikit-learn-10508",
+    "labels": {
+      "1.1": 0,
+      "1.2": 0,
+      "1.3": 0,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 0,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 0,
+      "3.2": 1,
+      "3.3": 0
+    },
+    "evidence": "2.6: Navigator claimed transform([]) raises ValueError \"y contains no data\", contradicting the code it displayed and the actual TypeError bug. 3.2: tests \"passed\" but verification never reproduced the reported string-fit bug and ignored inverse_transform (also broken per gold patch)."
+  },
+  {
+    "instance": "scikit-learn__scikit-learn-15535",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Over-engineered allow_string_labels solution ignoring trivial dtype=None root cause (1.1); Navigator performs edit/patch actions out of role (1.2); Editor repeats identical failed patch attempts (1.3); scope creep across many unrelated metric functions (2.3); patches use \"# ... (rest of function)\" placeholders that would clobber code, mismatching stated intent + hallucinated recursive mutual_info_score (2.6); ends mid-verification with no test run and final answer declared before any pass (3.1); Executor tests never succeeded due to build errors, verification incomplete/absent (3.2, 3.3)."
+  },
+  {
+    "instance": "scikit-learn__scikit-learn-25570",
+    "labels": {
+      "1.1": 1,
+      "1.2": 0,
+      "1.3": 0,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 0,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "2.6: Navigator says _add_prefix method \"not explicitly shown\" though its full impl was just displayed; Executor fabricates success output. 1.1: Executor ran `pip install scikit-learn` overwriting the modified source instead of testing changes. 3.1/3.3: terminated declaring success though test never actually ran (reinstall wiped edits, output was fabricated). 3.2: patch review was superficial and missed the fragile/incorrect fix."
+  },
+  {
+    "instance": "sphinx-doc__sphinx-11445",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Agents derailed from correct prolog-insertion fix into a bogus HandleDomainDirectives doctree transform (2.3,1.1); Executor overstepped role proposing code rewrites (1.2); repeated re-patching/re-running same commands (1.3); Executor declared success while grep output showed \"Subheading\" not \"mypackage2\" and earlier claimed success with no output (2.6,3.2,3.3); trace ends mid-verification, task unresolved (3.1)."
+  },
+  {
+    "instance": "sphinx-doc__sphinx-8435",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 1,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 0,
+      "3.3": 1
+    },
+    "evidence": "Executor fabricated sphinx-build output (\"String (example.MyString)\") and claimed the fix was applied though the real patch never landed (3.3, 2.6, 3.1); Navigator hallucinated DataDocumenter in nonexistent data.py contradicting earlier correct __init__.py findings (1.4, 2.6); repeated identical searches and bash blocks (1.3); Executor wrote code edits instead of running tests (1.2, 2.3); final deliverable was a manual-edit draft, bug not actually fixed/verified (1.1)."
+  },
+  {
+    "instance": "sympy__sympy-11400",
+    "labels": {
+      "1.1": 1,
+      "1.2": 0,
+      "1.3": 1,
+      "1.4": 0,
+      "1.5": 0,
+      "2.1": 0,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 1,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Executor re-ran identical failing code repeatedly (1.3) and fabricated ccode outputs never actually produced (2.6, 3.3); task derailed from verifying the added _print_sinc fix into \"ccode can't handle sinc\"/manual-Piecewise workaround, abandoning the real fix (2.3, 1.1); terminated declaring success on hallucinated output without ever running the actual sinc(x) test (3.1, 3.2, 3.3)."
+  },
+  {
+    "instance": "sympy__sympy-12481",
+    "labels": {
+      "1.1": 1,
+      "1.2": 1,
+      "1.3": 1,
+      "1.4": 1,
+      "1.5": 1,
+      "2.1": 1,
+      "2.2": 0,
+      "2.3": 1,
+      "2.4": 0,
+      "2.5": 0,
+      "2.6": 1,
+      "3.1": 0,
+      "3.2": 1,
+      "3.3": 1
+    },
+    "evidence": "Navigator fabricated/wrong Permutation code & gave final answers (1.2), never achieved spec behavior (1.1); repeated identical file-opens/searches (1.3); mid-trace \"Initialized HyperAgent\" restart from scratch (1.4/2.1); endless re-edit loop without convergence (1.5); Executor declared input invalid & suggested disjoint alternatives (2.3); \"executed successfully\"/\"consistent with issue\" while output showed is_Identity False, \"changes applied\" contradicting evidence (2.6); ran test but misread False as success (3.2) and repeatedly failed to actually execute yet reported conclusions (3.3)."
+  }
+]

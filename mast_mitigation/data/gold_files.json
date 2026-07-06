@@ -1,0 +1,86 @@
+{
+  "astropy__astropy-12907": [
+    "astropy/modeling/separable.py"
+  ],
+  "astropy__astropy-14365": [
+    "astropy/io/ascii/qdp.py"
+  ],
+  "astropy__astropy-6938": [
+    "astropy/io/fits/fitsrec.py"
+  ],
+  "django__django-10924": [
+    "django/db/models/fields/__init__.py"
+  ],
+  "django__django-11179": [
+    "django/db/models/deletion.py"
+  ],
+  "django__django-11742": [
+    "django/db/models/fields/__init__.py"
+  ],
+  "matplotlib__matplotlib-18869": [
+    "lib/matplotlib/__init__.py"
+  ],
+  "matplotlib__matplotlib-23299": [
+    "lib/matplotlib/__init__.py"
+  ],
+  "matplotlib__matplotlib-23563": [
+    "lib/mpl_toolkits/mplot3d/art3d.py"
+  ],
+  "matplotlib__matplotlib-24265": [
+    "lib/matplotlib/style/core.py"
+  ],
+  "matplotlib__matplotlib-24334": [
+    "lib/matplotlib/axis.py"
+  ],
+  "matplotlib__matplotlib-25433": [
+    "lib/matplotlib/figure.py"
+  ],
+  "mwaskom__seaborn-2848": [
+    "seaborn/_oldcore.py"
+  ],
+  "mwaskom__seaborn-3407": [
+    "seaborn/axisgrid.py"
+  ],
+  "pallets__flask-4992": [
+    "src/flask/config.py"
+  ],
+  "pallets__flask-5063": [
+    "src/flask/cli.py"
+  ],
+  "psf__requests-1963": [
+    "requests/sessions.py"
+  ],
+  "psf__requests-2317": [
+    "requests/sessions.py"
+  ],
+  "pydata__xarray-4493": [
+    "xarray/core/variable.py"
+  ],
+  "pylint-dev__pylint-6506": [
+    "pylint/config/config_initialization.py"
+  ],
+  "pytest-dev__pytest-7168": [
+    "src/_pytest/_io/saferepr.py"
+  ],
+  "scikit-learn__scikit-learn-10508": [
+    "sklearn/preprocessing/label.py"
+  ],
+  "scikit-learn__scikit-learn-15535": [
+    "sklearn/metrics/cluster/_supervised.py"
+  ],
+  "scikit-learn__scikit-learn-25570": [
+    "sklearn/compose/_column_transformer.py"
+  ],
+  "sphinx-doc__sphinx-11445": [
+    "sphinx/util/rst.py"
+  ],
+  "sphinx-doc__sphinx-8435": [
+    "sphinx/ext/autodoc/__init__.py"
+  ],
+  "sympy__sympy-11400": [
+    "sympy/printing/ccode.py"
+  ],
+  "sympy__sympy-12481": [
+    "sympy/combinatorics/permutations.py"
+  ]
+}
