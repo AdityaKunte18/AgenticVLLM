@@ -1,106 +1,100 @@
-# Detecting MAST failure mode 1.1 (Disobey Task Specification) in HyperAgent traces
+# Detecting MAST failure modes in HyperAgent traces (non-AI)
 
-Proof-of-concept for the detect-then-mitigate methodology: analyze human/LLM-labelled
-HyperAgent traces, learn to **detect** a specific failure mode on 70% of the data, and
-evaluate on the held-out 30%. This round covers **detection only** (offline, no re-run).
+A detect-then-mitigate study on HyperAgent runs, using the MAST failure taxonomy
+(*Why Do Multi-Agent Systems Fail?*, arXiv:2503.13657). The headline result is a
+**non-AI (no-LLM) detector for one failure mode** that works with high accuracy.
 
-## Data
-- Source: MAST `MAD_full_dataset.json` (HuggingFace `mcemri/MAD`), HyperAgent subset =
-  **30 traces** (Claude, SWE-Bench-Lite). Each record carries the full agent trajectory
-  **and** MAST's 14-mode LLM-judge labels — self-contained, no repo-file join needed.
-- Ground truth for 1.1 = MAST's LLM-judge label (`mast_annotation["1.1"]`).
-- **7 positives / 23 negatives.** Seeded stratified 70/30 split (`data/split.json`):
-  **21 train (5 pos) / 9 test (2 pos)**.
-- `data/traces/*.txt` = raw trajectories; `data/labels.json` = all 14-mode labels.
+---
 
-## What 1.1 looks like here (from the 5 training positives + human notes)
-The agent's final solution does **not satisfy the issue's concrete requirement**:
-| trace | failure |
-|---|---|
-| django-11179 | found the right method but never implemented the patch |
-| django-10924 | edited the **wrong file** (form field vs model field) |
-| flask-4992 | editor claimed an edit that was never made |
-| matplotlib-24265 | implemented an alternative solution |
-| seaborn-3407 | requirement not actually satisfied |
+## 1. The failure mode: **2.1 Conversation Reset**
 
-## Detector 1 — heuristic (offline, no LLM): `extract_features.py`
-Surface signals derivable from the trace alone: no real diff produced, editor-claimed-
-no-patch, edited file not referenced by the issue, workaround/upgrade language.
+*Definition (MAST): "unexpected or unwarranted restarting of a dialogue,
+potentially losing context and progress."* In the human annotation checklist this
+is the **"Trajectory restart"** flag.
 
-**Result: it does not work.** The failure is semantic, not surface-visible.
+In HyperAgent this happens when the run **restarts from scratch mid-task** — it
+re-initializes the whole agent instance (fresh tools, empty context) and re-explores,
+throwing away what it had already learned. It's a costly failure: reset traces use
+**~5× the Planner turns** of clean runs, and **82% of their file-opens are redundant
+re-exploration** (re-reading files they'd already seen).
 
-| split | positives | precision | recall | F1 |
-|---|---|---|---|---|
-| train | 5 | 0.43 | 0.60 | 0.50 |
-| **test** | 2 | **0.00** | **0.00** | **0.00** |
+## 2. The heuristic (non-AI, one line)
 
-The two test positives produced diffs, edited plausibly-referenced files, and used no
-workaround language — yet still disobeyed the spec. Surface heuristics can't see "wrong
-logic / wrong target / alternative solution."
+> **Count the `"Initialized tools"` log lines. If there is more than one (≥ 2), the
+> trajectory was restarted.**
 
-## Detector 2 — LLM-judge (the real detector): `llm_judge.py`
-Mirrors MAST's own LLM-as-judge, grounded in the official 1.1 definition + the failure
-signatures above (prompt calibrated on the 5 train positives only). Feeds the judge the
-task spec + the agent's edit calls + the end of the trajectory.
+Why it works: HyperAgent logs `"Initialized tools"` exactly once per instance
+setup, so a clean run logs it once and every restart logs it again. The signal is
+purely structural — no LLM, no semantics. (`detect_conversation_reset.py`)
 
-```bash
-pip install anthropic
-export ANTHROPIC_API_KEY=sk-ant-...
-python llm_judge.py --split test     # held-out eval; writes judge_preds_test.json
-```
-Not yet run here (no API key in this environment). Default model `claude-sonnet-4-6`
-(override with `JUDGE_MODEL`, e.g. `claude-opus-4-8`).
+## 3. Results
 
-## Takeaways
-1. **Detection of 1.1 requires semantic judgment** — surface heuristics fail on held-out
-   data (0/2 recall). This scopes the problem: cheap rules won't do it.
-2. The LLM-judge is the credible detector; script is ready to run with a key.
-3. **Caveat: tiny N** (7 positives → 2 test positives). Results are illustrative of the
-   *methodology*, not statistically strong. To strengthen: pull HyperAgent traces from
-   more MAS/benchmarks in MAD, or use MAST's larger cross-system 1.1 set.
+Ground truth = the human `note.options` "Trajectory restart" label (28 HyperAgent
+traces: 12 reset, 16 no-reset).
 
-## Non-AI heuristics: when they work (and the label-quality trap)
-Question: can we detect without an LLM? Findings:
+**Whole set (28 traces):**
 
-- **Semantic modes (1.1): no.** Surface heuristics F1=0 on test; even a gold-patch
-  file-overlap oracle F1=0 (test positives edited the *correct* file with wrong logic;
-  a negative, django-11742, edited the *wrong* file yet wasn't 1.1). Irreducibly semantic.
-- **Mechanical modes (1.3 Step Repetition): yes** — `detect_step_repetition.py` (repeated
-  Planner thought / tool call / subgoal). **BUT only when validated against the HUMAN
-  labels**, not the MAD LLM-judge labels:
-
-  | labels used | test recall | precision | F1 |
-  |---|---|---|---|
-  | MAD LLM-judge (`mast_annotation["1.3"]`) | 0.00 | 0.00 | 0.00 |
-  | **human (`note.options` "Step repetition")** | **1.00** | 0.67 | **0.80** |
-
-- **Root cause = label quality.** MAST's own `definitions.txt` example of step repetition,
-  matplotlib-23563 (Planner repeats the identical thought 10x), is labelled with **zero**
-  failures in MAD. The MAD HyperAgent labels are LLM-judge-generated, only 30 traces, and
-  demonstrably miss clear mechanical failures. Use the human `note.options`
-  (`data/human_labels.json`) for mechanical modes.
-
-### Most reliable non-AI detector: Trajectory Restart (2.1) -- `detect_trajectory_restart.py`
-Signal: HyperAgent re-initializes its tools on restart, so `count("Initialized tools") >= 2`.
-One line, validated against the human "Trajectory restart" flag (28 traces, 70/30):
-
-| split | recall | precision | F1 |
+| precision | recall | F1 | accuracy |
 |---|---|---|---|
-| train | 1.00 | 1.00 | 1.00 |
-| test  | 1.00 | 0.80 | 0.89 |
+| 0.92 | 1.00 | 0.96 | 0.96 |
 
-Whole set: 12/12 restarts caught, 1 false positive (django-10924 re-inits 11x). It is also
-the most common failure mode. (No-verification / 3.2 was checked too but is low-precision:
-`pytest` mentions cleanly mark *verified* traces, but many un-verified negatives also have
-zero pytest, so pytest==0 over-fires.)
+Confusion matrix: TP 12, FN 0, TN 15, FP 1 (the one false positive, django-10924,
+re-initializes 11× for an unrelated reason).
 
-**Bottom line:** non-AI heuristics are the right tool for *mechanical* modes -- Trajectory
-Restart (F1 0.89) and Step Repetition (F1 0.80) both work when validated against *human*
-labels; *semantic* modes (disobey task spec) need an LLM-judge. And the current MAD labels
-are too noisy/small to validate any detector on their own.
+**Held-out (seeded 70/30 split — threshold never tuned on these):**
 
-## Next (mitigation, once detection is trusted)
-1.1's natural mitigation is a **task-spec-compliance gate**: before HyperAgent terminates,
-an LLM check compares the produced patch against the issue's stated requirement; on
-"disobey", force a revision turn. Validating that it *improves outcomes* needs a live
-HyperAgent re-run (Docker SWE-bench harness) — deferred per the detection-first scope.
+| split | precision | recall | F1 |
+|---|---|---|---|
+| train (19) | 1.00 | 1.00 | 1.00 |
+| **test (9)** | 0.80 | **1.00** | **0.89** |
+
+On the 9 unseen traces (4 reset, 5 no-reset) it caught **all 4 resets** (100% recall)
+with 1 false positive — **8/9 correct**.
+
+**Live run (fresh HyperAgent execution, exact ground truth):** the harness
+re-instantiated HyperAgent 4× (3 true resets); the detector read the live log and
+reported **3 resets — exact match.**
+
+Accuracy figure: `plots/reset_detector_accuracy.png` (regenerate with
+`python make_reset_plots.py`).
+
+## Mitigation prototype — `reset_guard.py`
+
+Since the harm is *lost context*, the fix is a **reset guard**: on restart, carry
+forward what the agent already learned (files located, subgoals attempted) instead
+of starting blind. Offline, the guard reconstructs that carry-forward payload from a
+trace and removes the 82% redundant re-exploration by construction. Live validation
+(does it lift solve-rate?) needs the Docker SWE-bench harness and is deferred.
+See `CONVERSATION_RESET.md`.
+
+---
+
+## Which failure modes are non-AI-detectable? (context)
+
+We tested several. The dividing line is **structural vs. semantic**:
+
+| mode | non-AI detector | why |
+|---|---|---|
+| **2.1 Conversation Reset** | yes — F1 0.96 | structural (tool re-init count) |
+| **1.3 Step Repetition** | yes — F1 0.80 | structural (repeated thought/call) — `detect_step_repetition.py` |
+| 1.1 Disobey Task Spec | no | semantic (right file + real diff but wrong logic) → needs LLM-judge (`llm_judge.py`) |
+| 1.2 Disobey Role, 3.2 No-Verification, … | no | semantic; surface signals don't separate |
+
+**Two findings worth flagging:**
+1. **Structural failures** (restart, repetition) leave mechanical fingerprints in the
+   log → cheap non-AI heuristics work. **Semantic failures** (obeyed the spec? verified
+   correctly?) need an LLM-judge.
+2. **Label quality matters.** The MAST *LLM-judge* labels (HuggingFace `mcemri/MAD`,
+   HyperAgent subset) are noisy — e.g. MAST's own textbook step-repetition example
+   (matplotlib-23563) is labelled with *zero* failures there. Validate against the
+   **human** `note.options` labels, not the LLM-judge ones.
+
+## Files
+- `detect_conversation_reset.py` — the 2.1 detector (headline result)
+- `reset_guard.py` — mitigation prototype + waste analysis
+- `detect_step_repetition.py` — non-AI 1.3 detector
+- `extract_features.py`, `llm_judge.py` — 1.1 heuristic (fails) + LLM-judge
+- `make_reset_plots.py` — accuracy figure
+- `data/` — 30 HyperAgent traces, human + LLM-judge labels, splits, eval json
+- `plots/reset_detector_accuracy.png`
+- `CONVERSATION_RESET.md` — full detect→mitigate writeup
